@@ -1,8 +1,7 @@
 using AutoService;
 using Microsoft.EntityFrameworkCore;
 
-// Приложение создаёт базу через EF Core миграции, загружает ненормализованные
-// данные заказчика в staging-таблицу и распределяет их по нормализованным таблицам.
+
 using var db = new AutoServiceContext();
 db.Database.Migrate();
 
