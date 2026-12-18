@@ -43,7 +43,8 @@
 - Техническое задание — `ТЗ.md`.
 - Пример ненормализованных данных — `data/unnormalized.csv`.
 - Фото ненормализованных данных — `docs/01_ненормализованные_данные.png`.
-- Фото ER-диаграммы — `docs/02_er_diagram.png`.
+- Фото ER-диаграммы (построена в SQL Server Management Studio 22) — `docs/02_er_diagram.png`.
+- Скрипт для SQL Server — `sqlserver/01_create_auto_service.sql`.
 - Фото миграции — `docs/04_миграция.png`.
 - Описание нормализации — `docs/03_нормализация.md`.
 - Миграции — `Migrations/`.
