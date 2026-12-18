@@ -1,0 +1,168 @@
+@page
+@model IndexModel
+@{
+    var user = Model.Current;
+    var tab = Model.Tab;
+    var sort = Request.Query["sort"].ToString();
+    string Money(decimal n) => n.ToString("#,0.##", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) + " ₽";
+}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoService — СТО</title>
+    <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header><nav>
+    <strong><i>///</i> AutoService</strong>
+    @if (user != null)
+    {
+        <a href="/" class="@(tab=="catalog"?"on":"")">Запчасти</a>
+        @if (user.Role == "client")
+        {
+            <a href="/?tab=cart" class="@(tab=="cart"?"on":"")">Корзина · @Model.Cart.Sum(x => x.Quantity)</a>
+        }
+        <a href="/?tab=orders" class="@(tab=="orders"?"on":"")">Заказы</a>
+        @if (user.Role == "admin")
+        {
+            <a href="/?tab=data" class="@(tab=="data"?"on":"")">База данных</a>
+        }
+        <form method="post" asp-page-handler="Logout"><span>@user.Login</span><button>Выйти</button></form>
+    }
+</nav></header>
+<main>
+@if (TempData["error"] is string error) { <p role="alert">@error</p> }
+@if (TempData["ok"] is string ok) { <p role="status">@ok</p> }
+@if (user == null)
+{
+    <form method="post" asp-page-handler="Login" class="login box">
+        <small>СТАНЦИЯ ТЕХОБСЛУЖИВАНИЯ</small>
+        <h1>Вход в систему</h1>
+        <label>Логин<input name="login" autocomplete="username" required autofocus></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Войти</button>
+    </form>
+}
+else if (tab == "catalog")
+{
+    <h1>Каталог запчастей</h1>
+    <form class="row box">
+        <label>Поиск<input name="q" value="@Request.Query["q"]" placeholder="Название детали"></label>
+        <label>Цена до, ₽<input name="max" value="@Request.Query["max"]" inputmode="decimal" placeholder="Без ограничения"></label>
+        <label>Сортировка<select name="sort">
+            <option value="">По названию</option>
+            <option value="asc" selected="@(sort=="asc")">Сначала дешевле</option>
+            <option value="desc" selected="@(sort=="desc")">Сначала дороже</option>
+        </select></label>
+        <button>Найти</button><a href="/">Сбросить</a>
+    </form>
+    @if (user.Role == "admin")
+    {
+        <form method="post" class="row box">
+            <input type="hidden" name="action" value="save">
+            <label>Новая запчасть<input name="name" required maxlength="90"></label>
+            <label>Цена, ₽<input name="price" required inputmode="decimal"></label>
+            <button>Добавить</button>
+        </form>
+    }
+    @if (!Model.Parts.Any()) { <p>По вашему запросу ничего не найдено.</p> }
+    @foreach (var part in Model.Parts)
+    {
+        <form class="row box" method="post">
+            <input type="hidden" name="id" value="@part.Id">
+            @if (user.Role == "admin")
+            {
+                <label>Название<input name="name" value="@part.Name" required maxlength="90"></label>
+                <label>Цена, ₽<input name="price" value="@part.Price" required></label>
+                <button name="action" value="save">Сохранить</button>
+            }
+            else
+            {
+                <b>@part.Name</b><strong>@Money(part.Price)</strong>
+                @if (user.Role == "client")
+                {
+                    <input type="number" aria-label="Количество" min="1" max="99" name="quantity" value="1" required>
+                    <button name="action" value="add">В корзину</button>
+                }
+            }
+        </form>
+    }
+}
+else if (tab == "cart")
+{
+    <h1>Корзина</h1>
+    @foreach (var item in Model.Cart)
+    {
+        <form method="post" class="row box">
+            <b>@item.Part.Name</b><span>@item.Quantity × @Money(item.Part.Price)</span>
+            <strong>@Money(item.Quantity * item.Part.Price)</strong>
+            <input type="hidden" name="id" value="@item.PartId">
+            <button class="light" name="action" value="remove">Убрать</button>
+        </form>
+    }
+    @if (Model.Cart.Count > 0)
+    {
+        var total = Model.Cart.Sum(c => c.Quantity * c.Part.Price);
+        <form method="post" class="row box" onsubmit="return confirm('Оформить заказ на указанную сумму?')">
+            <label>Автомобиль<select name="id">
+                @foreach (var car in Model.Cars) { <option value="@car.Id">@car.Brand.Name @car.Model · @car.PlateNumber</option> }
+            </select></label>
+            <input type="hidden" name="total" value="@total.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
+            <strong>Итого: @Money(total)</strong>
+            <button name="action" value="checkout">Оформить заказ</button>
+        </form>
+    }
+    else { <p>В корзине пока нет запчастей.</p> }
+    <a href="/">Вернуться в каталог</a>
+}
+else if (tab == "orders")
+{
+    <h1>@(user.Role == "client" ? "Мои заказы" : "Заказы мастерской")</h1>
+    @foreach (var order in Model.Orders)
+    {
+        var total = order.Parts.Sum(i => i.Price*i.Quantity) + order.Services.Sum(i => i.Price*i.Quantity);
+        <article class="box">
+            <div class="row"><b>№@order.Id · @order.Car.Brand.Name @order.Car.Model · @order.Car.PlateNumber</b>
+                @order.OrderDate <em>@IndexModel.Status(order.Status)</em></div>
+            <p>@order.Client.FullName · @order.Client.Phone</p>
+            @foreach (var i in order.Services) { <div>@i.ServiceType.Name · @i.Quantity × @Money(i.Price)</div> }
+            @foreach (var i in order.Parts) { <div>@i.Part.Name · @i.Quantity × @Money(i.Price)</div> }
+            <p><strong>Итого: @Money(total)</strong></p>
+            @if (user.Role != "client" && order.Status is "new" or "active")
+            {
+                <form method="post" class="row" onsubmit="return confirm('Сохранить изменения? Выполненный или отменённый заказ нельзя открыть повторно.')">
+                    <input type="hidden" name="id" value="@order.Id">
+                    <label>Механик<select name="mechanic">
+                        <option value="0">Не назначен</option>
+                        @foreach (var m in Model.Mechanics) { <option value="@m.Id" selected="@(order.MechanicId == m.Id)">@m.FullName</option> }
+                    </select></label>
+                    <label>Статус<select name="status">
+                        <option value="active">В работе</option><option value="done">Выполнен</option><option value="cancelled">Отменён</option>
+                    </select></label>
+                    <button name="action" value="process">Сохранить</button>
+                </form>
+            }
+            else { <small>Механик: @(order.Mechanic?.FullName ?? "не назначен")</small> }
+        </article>
+    }
+}
+else if (tab == "data")
+{
+    <h1>База данных <small>SQLite · подключено</small></h1>
+    <h2>Исходный журнал · @Model.Source.Count строк</h2>
+    <div class="box scroll"><table>
+        <thead><tr><th>Дата</th><th>Клиент</th><th>Машина</th><th>Механик</th><th>Работа</th><th>Запчасть</th></tr></thead>
+        @foreach (var r in Model.Source)
+        {
+            <tr><td>@r.OrderDate</td><td>@r.ClientFio<br>@r.ClientPhone</td>
+                <td>@r.CarBrand @r.CarModel, @r.CarYear<br>@r.CarPlate</td>
+                <td>@r.MechanicFio<br>@r.MechanicSpecialty</td><td>@r.ServiceName<br>@Money(r.ServicePrice)</td>
+                <td>@r.PartName<br>@r.PartQty × @Money(r.PartPrice)</td></tr>
+        }
+    </table></div>
+    <h2>После переноса</h2>
+    <div class="box row">@foreach (var pair in Model.Counts) { <b>@pair.Key: @pair.Value</b> }</div>
+}
+</main></body></html>

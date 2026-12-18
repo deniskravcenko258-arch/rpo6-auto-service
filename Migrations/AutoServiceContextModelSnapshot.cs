@@ -14,12 +14,46 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217181518_InitFromUnnormalizedData";
+    public override string LastMigrationId => "20261218205221_OrdersAndAccounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
+
+        modelBuilder.Entity("AutoService.Account", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("ClientId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Login")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClientId");
+
+                b.HasIndex("Login")
+                    .IsUnique();
+
+                b.ToTable("Accounts", t =>
+                    {
+                        t.HasCheckConstraint("CK_Role", "(Role = 'client' AND ClientId IS NOT NULL) OR Role IN ('admin','manager')");
+                    });
+            });
 
         modelBuilder.Entity("AutoService.Brand", b =>
             {
@@ -72,6 +106,27 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Cars");
+            });
+
+        modelBuilder.Entity("AutoService.CartItem", b =>
+            {
+                b.Property<int>("AccountId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("PartId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("AccountId", "PartId");
+
+                b.HasIndex("PartId");
+
+                b.ToTable("CartItems", t =>
+                    {
+                        t.HasCheckConstraint("CK_CartQty", "Quantity BETWEEN 1 AND 99");
+                    });
             });
 
         modelBuilder.Entity("AutoService.Client", b =>
@@ -199,7 +254,10 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("Parts");
+                b.ToTable("Parts", t =>
+                    {
+                        t.HasCheckConstraint("CK_Price", "CAST(Price AS REAL) > 0");
+                    });
             });
 
         modelBuilder.Entity("AutoService.ServiceType", b =>
@@ -235,7 +293,7 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ClientId")
                     .HasColumnType("INTEGER");
 
-                b.Property<int>("MechanicId")
+                b.Property<int?>("MechanicId")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("OrderDate")
@@ -248,13 +306,16 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("CarId");
-
                 b.HasIndex("ClientId");
 
                 b.HasIndex("MechanicId");
 
-                b.ToTable("WorkOrders");
+                b.HasIndex("CarId", "ClientId");
+
+                b.ToTable("WorkOrders", t =>
+                    {
+                        t.HasCheckConstraint("CK_Status", "Status IN ('new','active','done','cancelled')");
+                    });
             });
 
         modelBuilder.Entity("AutoService.WorkOrderPart", b =>
@@ -279,9 +340,13 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PartId");
 
-                b.HasIndex("WorkOrderId");
+                b.HasIndex("WorkOrderId", "PartId")
+                    .IsUnique();
 
-                b.ToTable("WorkOrderParts");
+                b.ToTable("WorkOrderParts", t =>
+                    {
+                        t.HasCheckConstraint("CK_PartLine", "Quantity > 0 AND CAST(Price AS REAL) > 0");
+                    });
             });
 
         modelBuilder.Entity("AutoService.WorkOrderService", b =>
@@ -306,9 +371,23 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ServiceTypeId");
 
-                b.HasIndex("WorkOrderId");
+                b.HasIndex("WorkOrderId", "ServiceTypeId")
+                    .IsUnique();
 
-                b.ToTable("WorkOrderServices");
+                b.ToTable("WorkOrderServices", t =>
+                    {
+                        t.HasCheckConstraint("CK_ServiceLine", "Quantity > 0 AND CAST(Price AS REAL) >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("AutoService.Account", b =>
+            {
+                b.HasOne("AutoService.Client", "Client")
+                    .WithMany()
+                    .HasForeignKey("ClientId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Client");
             });
 
         modelBuilder.Entity("AutoService.Car", b =>
@@ -316,13 +395,13 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.HasOne("AutoService.Brand", "Brand")
                     .WithMany("Cars")
                     .HasForeignKey("BrandId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.HasOne("AutoService.Client", "Client")
                     .WithMany("Cars")
                     .HasForeignKey("ClientId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Brand");
@@ -330,24 +409,43 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.Navigation("Client");
             });
 
-        modelBuilder.Entity("AutoService.WorkOrder", b =>
+        modelBuilder.Entity("AutoService.CartItem", b =>
             {
-                b.HasOne("AutoService.Car", "Car")
-                    .WithMany("WorkOrders")
-                    .HasForeignKey("CarId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                b.HasOne("AutoService.Account", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("AutoService.Part", "Part")
+                    .WithMany()
+                    .HasForeignKey("PartId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Part");
+            });
+
+        modelBuilder.Entity("AutoService.WorkOrder", b =>
+            {
                 b.HasOne("AutoService.Client", "Client")
                     .WithMany("WorkOrders")
                     .HasForeignKey("ClientId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.HasOne("AutoService.Mechanic", "Mechanic")
                     .WithMany("WorkOrders")
                     .HasForeignKey("MechanicId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("AutoService.Car", "Car")
+                    .WithMany("WorkOrders")
+                    .HasForeignKey("CarId", "ClientId")
+                    .HasPrincipalKey("Id", "ClientId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Car");
@@ -362,13 +460,13 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.HasOne("AutoService.Part", "Part")
                     .WithMany("WorkOrderParts")
                     .HasForeignKey("PartId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.HasOne("AutoService.WorkOrder", "WorkOrder")
                     .WithMany("Parts")
                     .HasForeignKey("WorkOrderId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Part");
@@ -381,13 +479,13 @@ partial class AutoServiceContextModelSnapshot : ModelSnapshot
                 b.HasOne("AutoService.ServiceType", "ServiceType")
                     .WithMany("WorkOrderServices")
                     .HasForeignKey("ServiceTypeId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.HasOne("AutoService.WorkOrder", "WorkOrder")
                     .WithMany("Services")
                     .HasForeignKey("WorkOrderId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("ServiceType");

@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#182b42;font:16px/1.5 "Segoe UI",sans-serif}
+header{background:#13263c;color:white}
+nav,main{max-width:1180px;padding:0 24px;margin:auto}
+nav,nav form,.row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+nav{padding-block:14px}
+nav strong{font-size:23px;margin-right:20px}
+i,nav .on{color:#69e0ca}
+nav form{margin-left:auto}
+a{color:#006e62;text-underline-offset:4px}
+nav a{color:white;text-decoration:none}
+nav a:hover,a:hover{text-decoration:underline}
+main{padding-block:30px}
+h1{margin:0 0 24px;font-size:32px;letter-spacing:-1px}
+small{font-size:14px;color:#007466;letter-spacing:.5px}
+.box,[role]{background:white;padding:20px 24px;border:1px solid #dfe5ec;border-radius:12px;margin-bottom:14px}
+.login{max-width:410px;margin:9vh auto;padding:36px}
+label,b{flex:1}
+label{display:block;color:#465974;font-size:14px;font-weight:600}
+input,select,button{padding:10px 14px;border:1px solid #bdcad7;border-radius:7px;background:white;color:#182b42;font:16px "Segoe UI",sans-serif}
+label input,select,.login button{display:block;width:100%;margin-top:5px}
+input[type=number]{width:82px}
+.login input{margin-bottom:20px}
+button,em,.light{background:#d6f5ee;color:#006457;border:0;font-weight:600}
+button{cursor:pointer;background:#00786b;color:white;padding:11px 20px}
+button:hover{background:#005e56;color:white}
+label~button{align-self:flex-end}
+em{font-style:normal;padding:4px 12px;border-radius:20px}
+[role=alert]{color:#a32a21;background:#ffefeb}
+[role=status]{background:#d6f5ee;color:#006457}
+.scroll{overflow:auto}
+table{border-collapse:collapse;font-size:14px;text-align:left}
+td,th{padding:10px;border-bottom:1px solid #dde5ec}
+th{color:#00786b}
+@media(max-width:680px){nav,.row{gap:10px}label,b{flex-basis:100%}main{padding:16px}.box{padding:14px}nav form{margin-left:0}}

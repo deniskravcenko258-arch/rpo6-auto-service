@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -16,6 +16,9 @@
 
   <ItemGroup>
     <None Update="data\unnormalized.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Migrations\Normalize.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="Tests/**/*.cs" />
+    <Content Remove="Tests/**" />
   </ItemGroup>
 
 </Project>
