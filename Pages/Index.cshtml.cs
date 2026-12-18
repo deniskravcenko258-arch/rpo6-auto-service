@@ -23,7 +23,8 @@ public class IndexModel(AutoServiceContext db, Shop shop) : PageModel
 
     public void OnGet(string? tab, string? q, string? max, string? sort)
     {
-        Response.Headers.CacheControl = "no-store";
+        Response.Headers.CacheControl = "no-cache, no-store";
+        Response.Headers.Pragma = "no-cache";
         if (Current is not Account user) return;
         if (user.Role == "client")
             Cart = db.CartItems.Include(x => x.Part).Where(x => x.AccountId == user.Id).ToList();
