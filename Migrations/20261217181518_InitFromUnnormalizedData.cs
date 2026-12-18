@@ -306,42 +306,6 @@ public partial class _20261217181518_InitFromUnnormalizedData : Migration
             table: "WorkOrderServices",
             column: "WorkOrderId");
 
-        // Перенос ненормализованных данных заказчика в нормализованные таблицы.
-        migrationBuilder.Sql(@"
-            INSERT INTO Clients (Id, FullName, Phone) VALUES
-                (1, 'Кравченко Денис Андреевич', '+79161234567'),
-                (2, 'Смирнова Анна Сергеевна', '+79167654321'),
-                (3, 'Кузнецов Валерий Александрович', '+79165551234'),
-                (4, 'Новиков Кирилл Валерьевич', '+79163332211');
-            INSERT INTO Brands (Id, Name) VALUES
-                (1, 'Toyota'), (2, 'Kia'), (3, 'BMW'), (4, 'Hyundai');
-            INSERT INTO Mechanics (Id, FullName, Specialty) VALUES
-                (1, 'Иванов Иван Иванович', 'двигатель'),
-                (2, 'Петров Пётр Петрович', 'электрика'),
-                (3, 'Сидоров Сидор Сидорович', 'ходовая часть');
-            INSERT INTO Cars (Id, ClientId, BrandId, Model, PlateNumber, Year) VALUES
-                (1, 1, 1, 'Camry', 'А123ВС777', 2018),
-                (2, 2, 2, 'Rio', 'В234ОП199', 2020),
-                (3, 3, 3, 'X5', 'С345КР750', 2017),
-                (4, 4, 4, 'Solaris', 'Д456УК123', 2019);
-            INSERT INTO ServiceTypes (Id, Name, BasePrice) VALUES
-                (1, 'замена масла', 3200), (2, 'диагностика двигателя', 2000),
-                (3, 'замена аккумулятора', 1800), (4, 'замена тормозных колодок', 4200);
-            INSERT INTO Parts (Id, Name, Price) VALUES
-                (1, 'Масло моторное 5W-30', 1200), (2, 'Свеча зажигания', 900),
-                (3, 'Аккумулятор 60Ah', 6500), (4, 'Колодки передние', 3800);
-            INSERT INTO WorkOrders (Id, ClientId, CarId, MechanicId, OrderDate, Status) VALUES
-                (1, 1, 1, 1, '2026-03-12', 'done'),
-                (2, 2, 2, 2, '2026-03-15', 'done'),
-                (3, 3, 3, 3, '2026-03-18', 'done'),
-                (4, 4, 4, 1, '2026-03-20', 'done');
-            INSERT INTO WorkOrderServices (Id, WorkOrderId, ServiceTypeId, Price, Quantity) VALUES
-                (1, 1, 1, 3500, 1), (2, 1, 2, 2000, 1), (3, 2, 3, 1800, 1),
-                (4, 3, 4, 4200, 1), (5, 4, 1, 3200, 1);
-            INSERT INTO WorkOrderParts (Id, WorkOrderId, PartId, Price, Quantity) VALUES
-                (1, 1, 1, 1200, 2), (2, 1, 2, 900, 4), (3, 2, 3, 6500, 1),
-                (4, 3, 4, 3800, 1), (5, 4, 1, 1200, 2);
-        ");
     }
 
     /// <inheritdoc />
